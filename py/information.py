@@ -369,9 +369,7 @@ class Information:
             extension_uri = config.extension_uri
 
             try:
-                folders = folder_paths.get_folder_paths(model_type)
-                base_path = folders[index]
-                abs_path = utils.join_path(base_path, filename)
+                abs_path = utils.get_full_path(model_type, index, filename)
                 preview_name = utils.get_model_preview_name(abs_path)
                 if preview_name:
                     dir_name = os.path.dirname(abs_path)
@@ -400,8 +398,9 @@ class Information:
 
             download_path = utils.get_download_path()
             preview_path = utils.join_path(download_path, filename)
-
-            if not os.path.isfile(preview_path):
+            real_download = os.path.realpath(download_path)
+            real_preview = os.path.realpath(preview_path)
+            if not real_preview.startswith(real_download + os.sep) or not os.path.isfile(preview_path):
                 preview_path = utils.join_path(extension_uri, "assets", "no-preview.png")
 
             return web.FileResponse(preview_path)

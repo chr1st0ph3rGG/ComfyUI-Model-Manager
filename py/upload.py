@@ -43,6 +43,7 @@ class ModelUploader:
         uploaded_size = 0
         last_update_time = time.time()
         interval = 1.0
+        file_folder = None
 
         while True:
             part = await reader.next()
@@ -52,11 +53,26 @@ class ModelUploader:
             name = part.name
             if name == "folder":
                 file_folder = await part.text()
+                real_folder = os.path.realpath(file_folder)
+                model_paths = utils.resolve_model_base_paths()
+                allowed = any(
+                    real_folder == os.path.realpath(base) or real_folder.startswith(os.path.realpath(base) + os.sep)
+                    for paths in model_paths.values()
+                    for base in paths
+                )
+                if not allowed:
+                    raise RuntimeError("Upload folder is not within a valid model directory")
 
             if name == "file":
+                if file_folder is None:
+                    raise RuntimeError("Upload folder not specified")
                 filename = part.filename
-                filepath = f"{file_folder}/{filename}"
-                tmp_filepath = f"{file_folder}/{filename}.tmp"
+                filepath = utils.join_path(file_folder, filename)
+                real_folder = os.path.realpath(file_folder)
+                real_filepath = os.path.realpath(filepath)
+                if not real_filepath.startswith(real_folder + os.sep):
+                    raise RuntimeError("Path traversal detected in filename")
+                tmp_filepath = filepath + ".tmp"
 
                 with open(tmp_filepath, "wb") as f:
                     while True:
